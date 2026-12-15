@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Navidad • Departamento de TI • Perfecta Automotores</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Reseteo y bloqueo de scroll para visualización pura en Smart TV */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #03050a;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #ffffff;
+        }
+
+        /* Canvas principal con promoción a capa GPU */
+        #tvCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 1;
+            transform: translate3d(0, 0, 0);
+            will-change: transform;
+        }
+
+        /* Viñeta estática pre-compuesta por GPU */
+        .vignette-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 45%, transparent 38%, rgba(2, 4, 9, 0.82) 100%);
+            pointer-events: none;
+            z-index: 2;
+            transform: translate3d(0, 0, 0);
+        }
+
+        /* Protección Anti-Burn-In (OLED/LED) acelerada exclusivamente por GPU (translate3d) */
+        @keyframes oledDriftGPU {
+            0%   { transform: translate3d(0px, 0px, 0); }
+            25%  { transform: translate3d(6px, -4px, 0); }
+            50%  { transform: translate3d(-5px, 5px, 0); }
+            75%  { transform: translate3d(-6px, -3px, 0); }
+            100% { transform: translate3d(0px, 0px, 0); }
+        }
+
+        .burn-in-safe {
+            will-change: transform;
+            animation: oledDriftGPU 50s ease-in-out infinite;
+        }
+
+        /* Resplandor suave en título sin repintados costosos */
+        .festive-title {
+            letter-spacing: 0.22em;
+            text-shadow: 0 0 28px rgba(212, 175, 55, 0.35), 0 0 65px rgba(0, 102, 177, 0.28);
+        }
+
+        /* Franjas BMW M Motorsport */
+        .m-stripe-blue { background: #0066B1; box-shadow: 0 0 10px rgba(0, 102, 177, 0.75); }
+        .m-stripe-navy { background: #1E2460; box-shadow: 0 0 10px rgba(30, 36, 96, 0.75); }
+        .m-stripe-red  { background: #E22718; box-shadow: 0 0 10px rgba(226, 39, 24, 0.75); }
+
+        /* Barra de controles flotante con transición acelerada por GPU */
+        .control-bar {
+            will-change: transform, opacity;
+            transform: translate3d(-50%, 0, 0);
+            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .control-bar.hidden-ui {
+            opacity: 0;
+            transform: translate3d(-50%, 24px, 0);
+            pointer-events: none;
+        }
+
+        /* Botones estilo vidrio oscuro optimizados */
+        .glass-btn {
+            background: rgba(10, 15, 26, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .glass-btn:hover {
+            background: rgba(0, 102, 177, 0.38);
+            border-color: rgba(56, 189, 248, 0.75);
+            transform: translate3d(0, -1px, 0);
+        }
+
+        .glass-btn:active {
+            transform: translate3d(0, 0, 0);
+        }
+
+        body.cursor-hidden {
+            cursor: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Lienzo principal de alto rendimiento -->
+    <canvas id="tvCanvas"></canvas>
+
+    <!-- Viñeta cinematográfica -->
+    <div class="vignette-overlay"></div>
+
+    <!-- Capa de Tipografía y Branding (Acelerada por GPU) -->
+    <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-6 sm:p-10 md:p-14">
+        
+        <!-- Encabezado: Branding TI + Reloj en vivo -->
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 burn-in-safe">
+            <div class="flex items-center gap-4">
+                <!-- Emblema geométrico inspirado en BMW + Indicador de estado TI -->
+                <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-white/25 flex items-center justify-center bg-slate-950/75 shadow-lg">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden grid grid-cols-2 grid-rows-2 border border-white/40 rotate-12">
+                        <div class="bg-[#0066B1]"></div>
+                        <div class="bg-white/95"></div>
+                        <div class="bg-white/95"></div>
+                        <div class="bg-[#0066B1]"></div>
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-slate-950 animate-pulse"></span>
+                </div>
+
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xs sm:text-sm font-semibold tracking-[0.28em] text-sky-400 uppercase">
+                            Departamento de TI
+                        </span>
+                        <span class="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-amber-400/80"></span>
+                        <span class="hidden sm:inline-block text-[11px] font-mono tracking-widest text-slate-400 uppercase">
+                            SYS.ONLINE // 60FPS
+                        </span>
+                    </div>
+                    <h2 class="text-lg sm:text-xl md:text-2xl font-light tracking-[0.18em] text-white/95 uppercase mt-0.5">
+                        Perfecta Automotores
+                    </h2>
+                    <!-- Triple franja M Motorsport -->
+                    <div class="flex items-center gap-1.5 mt-2">
+                        <span class="h-1 w-8 sm:w-10 rounded-full m-stripe-blue"></span>
+                        <span class="h-1 w-8 sm:w-10 rounded-full m-stripe-navy"></span>
+                        <span class="h-1 w-8 sm:w-10 rounded-full m-stripe-red"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reloj y Fecha en tiempo real (Hora de Paraguay) -->
+            <div class="text-left sm:text-right bg-slate-950/60 px-4 py-2.5 rounded-2xl border border-white/10">
+                <div id="liveTime" class="text-2xl sm:text-3xl md:text-4xl font-extralight tracking-wider text-white font-mono">
+                    00:00:00
+                </div>
+                <div id="liveDate" class="text-xs sm:text-sm font-light tracking-[0.16em] text-amber-300/90 uppercase mt-0.5">
+                    Cargando fecha...
+                </div>
+            </div>
+        </header>
+
+        <!-- Mensaje Central Superior -->
+        <div class="text-center my-auto pb-28 sm:pb-36 md:pb-44 burn-in-safe">
+            <div class="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white/[0.05] border border-amber-400/25 mb-3 sm:mb-4">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+                <span class="text-[10px] sm:text-xs font-mono tracking-[0.25em] text-amber-200/90 uppercase">
+                    Edición Especial Fin de Año • IT Infrastructure
+                </span>
+            </div>
+            
+            <h1 class="festive-title text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extralight text-white uppercase">
+                Feliz <span class="font-semibold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200">Navidad</span>
+            </h1>
+            
+            <p class="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base font-light tracking-[0.24em] text-slate-300/85 uppercase">
+                Innovación, Precisión y Conectividad en cada kilómetro
+            </p>
+        </div>
+
+        <!-- Pie de pantalla sutil -->
+        <footer class="flex justify-between items-end text-[11px] sm:text-xs font-mono text-slate-400/75 burn-in-safe">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-[#0066B1]"></span>
+                <span>ASUNCIÓN • PARAGUAY</span>
+            </div>
+            <div class="hidden md:block tracking-widest uppercase">
+                M Performance Telemetry &amp; Holiday Loop
+            </div>
+        </footer>
+    </div>
+
+    <!-- Barra de Controles Flotante (Auto-ocultable tras 3s de inactividad) -->
+    <div id="controlBar" class="control-bar fixed bottom-6 left-1/2 z-30 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-white/15 shadow-2xl">
+        
+        <button id="btnFullscreen" class="glass-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-white flex items-center gap-2 cursor-pointer" title="Activar/Salir de Pantalla Completa">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+            </svg>
+            <span id="fullscreenLabel">Pantalla Completa</span>
+        </button>
+
+        <button id="btnSpeed" class="glass-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-white flex items-center gap-2 cursor-pointer" title="Cambiar modo de conducción">
+            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+            <span id="speedLabel">Modo: Sport</span>
+        </button>
+
+        <button id="btnSnow" class="glass-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-white flex items-center gap-2 cursor-pointer" title="Activar/Desactivar o ajustar nieve">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18m0-18l-3 3m3-3l3 3m-3 15l-3-3m3 3l3-3M3 12h18M3 12l3-3m-3 3l3 3m15-3l-3-3m3 3l-3 3"></path>
+            </svg>
+            <span id="snowLabel">Nieve: Activa</span>
+        </button>
+
+        <button id="btnHideUI" class="glass-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white flex items-center gap-2 cursor-pointer" title="Ocultar controles ahora">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+            </svg>
+            <span>Ocultar HUD</span>
+        </button>
+    </div>
+
+    <!-- Notificación Toast no intrusiva -->
+    <div id="toastMsg" class="fixed top-6 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full bg-slate-900/95 border border-sky-500/40 text-xs sm:text-sm text-white shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+        Mensaje
+    </div>
+
+    <script>
+        /**
+         * MOTOR GRÁFICO DE ULTRA-FLUIDEZ (60 FPS ESTABLES CON DELTA-TIME Y OFFSCREEN SPRITES)
+         * Optimizado para navegadores integrados en Smart TVs, Android TV y Mini PCs.
+         */
+
+        // --- 1. RELOJ EN TIEMPO REAL (PARAGUAY) ---
+        const elTime = document.getElementById('liveTime');
+        const elDate = document.getElementById('liveDate');
+        const timeOpts = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'America/Asuncion' };
+        const dateOpts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Asuncion' };
+
+        function updateClock() {
+            const now = new Date();
+            try {
+                elTime.textContent = now.toLocaleTimeString('es-PY', timeOpts);
+                elDate.textContent = now.toLocaleDateString('es-PY', dateOpts);
+            } catch (e) {
+                const h = String(now.getHours()).padStart(2, '0');
+                const m = String(now.getMinutes()).padStart(2, '0');
+                const s = String(now.getSeconds()).padStart(2, '0');
+                elTime.textContent = `${h}:${m}:${s}`;
+                elDate.textContent = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            }
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- 2. CONFIGURACIÓN DE CANVAS Y SPRITES OFFSCREEN ---
+        const canvas = document.getElementById('tvCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false }); // alpha:false acelera el compositing en TV
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        // Limitar DPR a 1.5 garantiza 60fps fluidos incluso en televisores 4K con GPU modesta
+        let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+        const COLORS = {
+            bmwBlue: '#0066B1',
+            bmwNavy: '#1E2460',
+            bmwRed: '#E22718',
+            gold: '#D4AF37'
+        };
+
+        // Velocidades expresadas en unidades por segundo (independiente de Hz)
+        const SPEED_MODES = [
+            { name: 'Comfort', roadVel: 42, pulseVel: 0.35, suspFreq: 3.8, suspAmp: 1.4, snowMult: 0.75 },
+            { name: 'Sport',   roadVel: 85, pulseVel: 0.65, suspFreq: 5.2, suspAmp: 2.0, snowMult: 1.0 },
+            { name: 'M Track', roadVel: 155, pulseVel: 1.15, suspFreq: 7.4, suspAmp: 2.7, snowMult: 1.45 }
+        ];
+        let currentSpeedIdx = 1; // Sport
+
+        const SNOW_MODES = [
+            { name: 'Activa', count: 105 },
+            { name: 'Intensa', count: 200 },
+            { name: 'Desactivada', count: 0 }
+        ];
+        let currentSnowIdx = 0;
+
+        // Sprites pre-renderizados en memoria (cero shadowBlur en tiempo real)
+        const sprites = {
+            snowWhite: null,
+            snowGold: null,
+            pulseBlue: null,
+            pulseGold: null,
+            bokeh: [],
+            staticBg: null,
+            carSprite: null,
+            carW: 0,
+            carH: 0
+        };
+
+        // Crea un sprite circular con gradiente radial suave
+        function createGlowSprite(radius, innerColor, midColor) {
+            const size = Math.ceil(radius * 2);
+            const off = document.createElement('canvas');
+            off.width = size;
+            off.height = size;
+            const octx = off.getContext('2d');
+            const grad = octx.createRadialGradient(radius, radius, 0, radius, radius, radius);
+            grad.addColorStop(0, innerColor);
+            grad.addColorStop(0.45, midColor);
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            octx.fillStyle = grad;
+            octx.fillRect(0, 0, size, size);
+            return off;
+        }
+
+        function buildParticleSprites() {
+            // Copo blanco suave
+            sprites.snowWhite = createGlowSprite(12, 'rgba(255, 255, 255, 0.95)', 'rgba(224, 242, 254, 0.35)');
+            // Destello dorado navideño
+            sprites.snowGold = createGlowSprite(16, 'rgba(254, 240, 138, 1)', 'rgba(212, 175, 55, 0.4)');
+            // Pulsos de red TI
+            sprites.pulseBlue = createGlowSprite(14, 'rgba(125, 211, 252, 1)', 'rgba(0, 102, 177, 0.45)');
+            sprites.pulseGold = createGlowSprite(14, 'rgba(253, 224, 71, 1)', 'rgba(212, 175, 55, 0.45)');
+
+            // Sprites de luces Bokeh navideñas
+            sprites.bokeh = [
+                createGlowSprite(75, 'rgba(212, 175, 55, 0.16)', 'rgba(212, 175, 55, 0.05)'),
+                createGlowSprite(75, 'rgba(0, 102, 177, 0.18)', 'rgba(0, 102, 177, 0.06)'),
+                createGlowSprite(75, 'rgba(226, 39, 24, 0.13)', 'rgba(226, 39, 24, 0.04)'),
+                createGlowSprite(75, 'rgba(16, 185, 129, 0.11)', 'rgba(16, 185, 129, 0.03)')
+            ];
+        }
+
+        // Pre-renderiza el cielo, el horizonte y la autopista estática en un offscreen canvas
+        function buildStaticBackground() {
+            const off = document.createElement('canvas');
+            off.width = width * dpr;
+            off.height = height * dpr;
+            const octx = off.getContext('2d');
+            octx.scale(dpr, dpr);
+
+            const horizonY = height * 0.64;
+            const groundHeight = height - horizonY;
+            const centerX = width * 0.5;
+
+            // 1. Cielo nocturno
+            const skyGrad = octx.createLinearGradient(0, 0, 0, horizonY);
+            skyGrad.addColorStop(0, '#03050a');
+            skyGrad.addColorStop(0.55, '#070d1b');
+            skyGrad.addColorStop(1, '#0d1930');
+            octx.fillStyle = skyGrad;
+            octx.fillRect(0, 0, width, horizonY);
+
+            // 2. Resplandor en el horizonte
+            const horizonGlow = octx.createRadialGradient(centerX, horizonY, 10, centerX, horizonY, width * 0.55);
+            horizonGlow.addColorStop(0, 'rgba(0, 102, 177, 0.30)');
+            horizonGlow.addColorStop(0.45, 'rgba(212, 175, 55, 0.09)');
+            horizonGlow.addColorStop(1, 'rgba(3, 5, 10, 0)');
+            octx.fillStyle = horizonGlow;
+            octx.fillRect(0, 0, width, horizonY);
+
+            // 3. Suelo oscuro
+            const floorGrad = octx.createLinearGradient(0, horizonY, 0, height);
+            floorGrad.addColorStop(0, '#070c18');
+            floorGrad.addColorStop(0.35, '#04060c');
+            floorGrad.addColorStop(1, '#020306');
+            octx.fillStyle = floorGrad;
+            octx.fillRect(0, horizonY, width, groundHeight);
+
+            // 4. Línea de horizonte brillante
+            const lineGrad = octx.createLinearGradient(0, horizonY, width, horizonY);
+            lineGrad.addColorStop(0, 'rgba(0, 102, 177, 0)');
+            lineGrad.addColorStop(0.25, 'rgba(0, 102, 177, 0.55)');
+            lineGrad.addColorStop(0.5, 'rgba(212, 175, 55, 0.85)');
+            lineGrad.addColorStop(0.75, 'rgba(0, 102, 177, 0.55)');
+            lineGrad.addColorStop(1, 'rgba(0, 102, 177, 0)');
+            octx.strokeStyle = lineGrad;
+            octx.lineWidth = 1.5;
+            octx.beginPath();
+            octx.moveTo(0, horizonY);
+            octx.lineTo(width, horizonY);
+            octx.stroke();
+
+            // 5. Líneas radiales de perspectiva de carretera
+            octx.save();
+            octx.beginPath();
+            octx.rect(0, horizonY, width, groundHeight);
+            octx.clip();
+
+            const numVLines = 18;
+            for (let i = -numVLines; i <= numVLines; i++) {
+                const spreadTop = i * (width * 0.025);
+                const spreadBottom = i * (width * 0.14);
+                octx.strokeStyle = Math.abs(i) <= 2 ? 'rgba(0, 102, 177, 0.28)' : 'rgba(0, 102, 177, 0.11)';
+                octx.lineWidth = Math.abs(i) === 2 ? 1.5 : 1;
+                octx.beginPath();
+                octx.moveTo(centerX + spreadTop, horizonY);
+                octx.lineTo(centerX + spreadBottom, height);
+                octx.stroke();
+            }
+
+            // 6. Franjas laterales BMW M Motorsport en la autopista
+            const mColors = [
+                { color: 'rgba(0, 102, 177, 0.48)', offsetTop: -width * 0.055, offsetBot: -width * 0.30 },
+                { color: 'rgba(30, 36, 96, 0.58)',  offsetTop: -width * 0.062, offsetBot: -width * 0.34 },
+                { color: 'rgba(226, 39, 24, 0.48)',  offsetTop: -width * 0.069, offsetBot: -width * 0.38 },
+                { color: 'rgba(0, 102, 177, 0.48)', offsetTop:  width * 0.055, offsetBot:  width * 0.30 },
+                { color: 'rgba(30, 36, 96, 0.58)',  offsetTop:  width * 0.062, offsetBot:  width * 0.34 },
+                { color: 'rgba(226, 39, 24, 0.48)',  offsetTop:  width * 0.069, offsetBot:  width * 0.38 }
+            ];
+            mColors.forEach(s => {
+                octx.strokeStyle = s.color;
+                octx.lineWidth = 2.6;
+                octx.beginPath();
+                octx.moveTo(centerX + s.offsetTop, horizonY);
+                octx.lineTo(centerX + s.offsetBot, height);
+                octx.stroke();
+            });
+
+            octx.restore();
+            sprites.staticBg = off;
+        }
+
+        // Pre-renderiza la silueta completa del BMW con sus luces y reflejos en un sprite HD
+        function buildBMWCarSprite() {
+            const scale = Math.min(width / 1150, height / 720, 1.35);
+            const carW = 460 * scale;
+            const carH = 155 * scale;
+
+            const padX = 160 * scale;
+            const padTop = 180 * scale;
+            const padBot = 110 * scale;
+
+            const boxW = Math.ceil(carW + padX * 2);
+            const boxH = Math.ceil(carH + padTop + padBot);
+
+            const off = document.createElement('canvas');
+            off.width = boxW * dpr;
+            off.height = boxH * dpr;
+            const c = off.getContext('2d');
+            c.scale(dpr, dpr);
+
+            // Centro de referencia del vehículo dentro del sprite
+            c.translate(boxW * 0.5, padTop + carH * 0.75);
+
+            // 1. Reflejo de luces en el pavimento
+            const reflectionGrad = c.createRadialGradient(0, 28 * scale, 10, 0, 45 * scale, carW * 0.65);
+            reflectionGrad.addColorStop(0, 'rgba(224, 242, 254, 0.28)');
+            reflectionGrad.addColorStop(0.4, 'rgba(0, 102, 177, 0.18)');
+            reflectionGrad.addColorStop(0.75, 'rgba(212, 175, 55, 0.07)');
+            reflectionGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            c.fillStyle = reflectionGrad;
+            c.beginPath();
+            c.ellipse(0, 35 * scale, carW * 0.68, 45 * scale, 0, 0, Math.PI * 2);
+            c.fill();
+
+            // Sombra bajo el chasis
+            c.fillStyle = 'rgba(0, 0, 0, 0.94)';
+            c.beginPath();
+            c.ellipse(0, 14 * scale, carW * 0.52, 14 * scale, 0, 0, Math.PI * 2);
+            c.fill();
+
+            // Neumáticos delanteros
+            c.fillStyle = '#07090e';
+            c.beginPath();
+            c.roundRect(-carW * 0.44, -8 * scale, 48 * scale, 26 * scale, 6 * scale);
+            c.roundRect(carW * 0.44 - 48 * scale, -8 * scale, 48 * scale, 26 * scale, 6 * scale);
+            c.fill();
+
+            // 2. Techo y parabrisas
+            const roofGrad = c.createLinearGradient(0, -carH * 0.95, 0, -carH * 0.2);
+            roofGrad.addColorStop(0, 'rgba(15, 23, 42, 0.96)');
+            roofGrad.addColorStop(1, 'rgba(3, 7, 18, 0.99)');
+            c.fillStyle = roofGrad;
+            c.strokeStyle = 'rgba(148, 163, 184, 0.48)';
+            c.lineWidth = 1.5 * scale;
+
+            c.beginPath();
+            c.moveTo(-carW * 0.33, -carH * 0.34);
+            c.quadraticCurveTo(-carW * 0.24, -carH * 0.86, -carW * 0.14, -carH * 0.88);
+            c.lineTo(carW * 0.14, -carH * 0.88);
+            c.quadraticCurveTo(carW * 0.24, -carH * 0.86, carW * 0.33, -carH * 0.34);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            // Cristal parabrisas
+            const glassGrad = c.createLinearGradient(-carW * 0.2, -carH * 0.85, carW * 0.15, -carH * 0.35);
+            glassGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+            glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.04)');
+            glassGrad.addColorStop(1, 'rgba(0, 102, 177, 0.09)');
+            c.fillStyle = glassGrad;
+            c.beginPath();
+            c.moveTo(-carW * 0.29, -carH * 0.37);
+            c.quadraticCurveTo(-carW * 0.21, -carH * 0.81, -carW * 0.12, -carH * 0.83);
+            c.lineTo(carW * 0.12, -carH * 0.83);
+            c.quadraticCurveTo(carW * 0.21, -carH * 0.81, carW * 0.29, -carH * 0.37);
+            c.closePath();
+            c.fill();
+
+            // Espejos retrovisores M
+            c.fillStyle = '#090d16';
+            c.strokeStyle = 'rgba(255,255,255,0.3)';
+            c.lineWidth = 1.2 * scale;
+            c.beginPath();
+            c.moveTo(-carW * 0.32, -carH * 0.42);
+            c.lineTo(-carW * 0.41, -carH * 0.48);
+            c.lineTo(-carW * 0.40, -carH * 0.39);
+            c.lineTo(-carW * 0.33, -carH * 0.36);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            c.beginPath();
+            c.moveTo(carW * 0.32, -carH * 0.42);
+            c.lineTo(carW * 0.41, -carH * 0.48);
+            c.lineTo(carW * 0.40, -carH * 0.39);
+            c.lineTo(carW * 0.33, -carH * 0.36);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            // 3. Carrocería frontal y capó
+            const bodyGrad = c.createLinearGradient(0, -carH * 0.4, 0, 10 * scale);
+            bodyGrad.addColorStop(0, '#0f172a');
+            bodyGrad.addColorStop(0.5, '#070b14');
+            bodyGrad.addColorStop(1, '#020408');
+            c.fillStyle = bodyGrad;
+            c.strokeStyle = 'rgba(226, 232, 240, 0.52)';
+            c.lineWidth = 1.8 * scale;
+
+            c.beginPath();
+            c.moveTo(-carW * 0.47, -carH * 0.12);
+            c.quadraticCurveTo(-carW * 0.45, -carH * 0.36, -carW * 0.32, -carH * 0.37);
+            c.lineTo(carW * 0.32, -carH * 0.37);
+            c.quadraticCurveTo(carW * 0.45, -carH * 0.36, carW * 0.47, -carH * 0.12);
+            c.lineTo(carW * 0.48, 4 * scale);
+            c.quadraticCurveTo(0, 12 * scale, -carW * 0.48, 4 * scale);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            // Nervaduras del capó
+            c.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            c.lineWidth = 1 * scale;
+            c.beginPath();
+            c.moveTo(-carW * 0.16, -carH * 0.37);
+            c.lineTo(-carW * 0.10, -carH * 0.25);
+            c.moveTo(carW * 0.16, -carH * 0.37);
+            c.lineTo(carW * 0.10, -carH * 0.25);
+            c.stroke();
+
+            // 4. Parrilla Doble Riñón BMW "Iconic Glow" (shadowBlur aquí solo ocurre 1 vez al iniciar)
+            const grilleW = 46 * scale;
+            const grilleH = 34 * scale;
+            const grilleGap = 5 * scale;
+            const grilleY = -carH * 0.21;
+
+            c.save();
+            c.shadowColor = 'rgba(224, 242, 254, 0.9)';
+            c.shadowBlur = 14 * scale;
+            c.strokeStyle = '#ffffff';
+            c.lineWidth = 2.2 * scale;
+            c.fillStyle = '#04070d';
+
+            c.beginPath();
+            c.roundRect(-grilleGap - grilleW, grilleY, grilleW, grilleH, [12 * scale, 6 * scale, 10 * scale, 14 * scale]);
+            c.fill();
+            c.stroke();
+
+            c.beginPath();
+            c.roundRect(grilleGap, grilleY, grilleW, grilleH, [6 * scale, 12 * scale, 14 * scale, 10 * scale]);
+            c.fill();
+            c.stroke();
+            c.restore();
+
+            // Barras internas de parrilla + Franjas M
+            c.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+            c.lineWidth = 1.2 * scale;
+            for (let i = 1; i <= 5; i++) {
+                const offset = (grilleW / 6) * i;
+                c.beginPath();
+                c.moveTo(-grilleGap - grilleW + offset, grilleY + 3 * scale);
+                c.lineTo(-grilleGap - grilleW + offset, grilleY + grilleH - 3 * scale);
+                c.moveTo(grilleGap + offset, grilleY + 3 * scale);
+                c.lineTo(grilleGap + offset, grilleY + grilleH - 3 * scale);
+                c.stroke();
+            }
+
+            const mBarW = 3 * scale;
+            const mStart = grilleGap + grilleW * 0.62;
+            c.fillStyle = COLORS.bmwBlue;
+            c.fillRect(mStart, grilleY + 3 * scale, mBarW, grilleH - 6 * scale);
+            c.fillStyle = COLORS.bmwNavy;
+            c.fillRect(mStart + mBarW, grilleY + 3 * scale, mBarW, grilleH - 6 * scale);
+            c.fillStyle = COLORS.bmwRed;
+            c.fillRect(mStart + mBarW * 2, grilleY + 3 * scale, mBarW, grilleH - 6 * scale);
+
+            // Emblema BMW en capó
+            const badgeY = grilleY - 12 * scale;
+            const badgeR = 6.5 * scale;
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.arc(0, badgeY, badgeR, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = COLORS.bmwBlue;
+            c.beginPath();
+            c.moveTo(0, badgeY);
+            c.arc(0, badgeY, badgeR - 1.2 * scale, Math.PI, Math.PI * 1.5);
+            c.moveTo(0, badgeY);
+            c.arc(0, badgeY, badgeR - 1.2 * scale, 0, Math.PI * 0.5);
+            c.fill();
+
+            // 5. Faros LED Angel Eyes + Haces de luz
+            const hlY = grilleY + 4 * scale;
+            const hlInnerX = carW * 0.14;
+            const hlOuterX = carW * 0.42;
+
+            const beamGradL = c.createRadialGradient(-hlOuterX * 0.75, hlY + 6 * scale, 2, -hlOuterX * 0.85, hlY + 25 * scale, 130 * scale);
+            beamGradL.addColorStop(0, 'rgba(224, 242, 254, 0.48)');
+            beamGradL.addColorStop(0.4, 'rgba(56, 189, 248, 0.14)');
+            beamGradL.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            c.fillStyle = beamGradL;
+            c.beginPath();
+            c.arc(-hlOuterX * 0.75, hlY + 12 * scale, 120 * scale, 0, Math.PI * 2);
+            c.fill();
+
+            const beamGradR = c.createRadialGradient(hlOuterX * 0.75, hlY + 6 * scale, 2, hlOuterX * 0.85, hlY + 25 * scale, 130 * scale);
+            beamGradR.addColorStop(0, 'rgba(224, 242, 254, 0.48)');
+            beamGradR.addColorStop(0.4, 'rgba(56, 189, 248, 0.14)');
+            beamGradR.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            c.fillStyle = beamGradR;
+            c.beginPath();
+            c.arc(hlOuterX * 0.75, hlY + 12 * scale, 120 * scale, 0, Math.PI * 2);
+            c.fill();
+
+            c.save();
+            c.shadowColor = '#bae6fd';
+            c.shadowBlur = 16 * scale;
+            c.strokeStyle = '#ffffff';
+            c.lineWidth = 2.8 * scale;
+            c.lineCap = 'round';
+
+            c.beginPath();
+            c.moveTo(-hlInnerX, hlY + 12 * scale);
+            c.lineTo(-hlInnerX - 24 * scale, hlY + 14 * scale);
+            c.lineTo(-hlInnerX - 30 * scale, hlY + 2 * scale);
+            c.moveTo(-hlInnerX - 34 * scale, hlY + 13 * scale);
+            c.lineTo(-hlOuterX, hlY + 11 * scale);
+            c.lineTo(-hlOuterX - 6 * scale, hlY - 2 * scale);
+            c.moveTo(hlInnerX, hlY + 12 * scale);
+            c.lineTo(hlInnerX + 24 * scale, hlY + 14 * scale);
+            c.lineTo(hlInnerX + 30 * scale, hlY + 2 * scale);
+            c.moveTo(hlInnerX + 34 * scale, hlY + 13 * scale);
+            c.lineTo(hlOuterX, hlY + 11 * scale);
+            c.lineTo(hlOuterX + 6 * scale, hlY - 2 * scale);
+            c.stroke();
+
+            c.strokeStyle = '#38bdf8';
+            c.lineWidth = 1.5 * scale;
+            c.beginPath();
+            c.moveTo(-hlInnerX - 10 * scale, hlY + 6 * scale);
+            c.lineTo(-hlInnerX - 22 * scale, hlY + 6 * scale);
+            c.moveTo(hlInnerX + 10 * scale, hlY + 6 * scale);
+            c.lineTo(hlInnerX + 22 * scale, hlY + 6 * scale);
+            c.stroke();
+            c.restore();
+
+            // 6. Tomas de aire inferiores M
+            c.fillStyle = '#030508';
+            c.strokeStyle = 'rgba(0, 102, 177, 0.45)';
+            c.lineWidth = 1.2 * scale;
+            c.beginPath();
+            c.roundRect(-carW * 0.16, -2 * scale, carW * 0.32, 9 * scale, 3 * scale);
+            c.roundRect(-carW * 0.42, -5 * scale, carW * 0.16, 11 * scale, 4 * scale);
+            c.roundRect(carW * 0.26, -5 * scale, carW * 0.16, 11 * scale, 4 * scale);
+            c.fill();
+            c.stroke();
+
+            sprites.carSprite = off;
+            sprites.carW = boxW;
+            sprites.carH = boxH;
+            sprites.carAnchorOffsetY = (padTop + carH * 0.75) - (42 * scale);
+        }
+
+        // --- 3. ENTIDADES DINÁMICAS ---
+        let snowflakes = [];
+        let bokehLights = [];
+        let circuitNodes = [];
+        let circuitPulses = [];
+        let roadOffset = 0;
+        let simTime = 0;
+        let lastFrameTime = 0;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            buildStaticBackground();
+            buildBMWCarSprite();
+            initSceneEntities();
+        }
+
+        function initSceneEntities() {
+            const horizonY = height * 0.64;
+
+            // Luces Bokeh navideñas
+            bokehLights = [];
+            const bokehCount = Math.max(16, Math.floor(width / 75));
+            for (let i = 0; i < bokehCount; i++) {
+                bokehLights.push({
+                    x: Math.random() * width,
+                    y: Math.random() * (horizonY * 0.95),
+                    size: 70 + Math.random() * 110,
+                    spriteIdx: i % sprites.bokeh.length,
+                    vx: (Math.random() - 0.5) * 14, // px/seg
+                    vy: (Math.random() - 0.5) * 9,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Nodos y circuitos TI
+            circuitNodes = [];
+            circuitPulses = [];
+            const cols = Math.max(6, Math.floor(width / 175));
+            const rows = 4;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cellW = width / cols;
+                    const cellH = (horizonY * 0.82) / rows;
+                    circuitNodes.push({
+                        x: c * cellW + cellW * (0.2 + Math.random() * 0.6),
+                        y: 45 + r * cellH + cellH * (0.2 + Math.random() * 0.6),
+                        size: 1.6 + Math.random() * 1.8,
+                        phase: Math.random() * Math.PI * 2,
+                        isGold: Math.random() > 0.72
+                    });
+                }
+            }
+
+            for (let i = 0; i < circuitNodes.length; i++) {
+                for (let j = i + 1; j < circuitNodes.length; j++) {
+                    const dist = Math.hypot(circuitNodes[i].x - circuitNodes[j].x, circuitNodes[i].y - circuitNodes[j].y);
+                    if (dist < 245 && Math.random() > 0.45) {
+                        circuitPulses.push({
+                            from: circuitNodes[i],
+                            to: circuitNodes[j],
+                            midX: (circuitNodes[i].x + circuitNodes[j].x) * 0.5,
+                            progress: Math.random(),
+                            speed: 0.25 + Math.random() * 0.45, // ciclos/seg
+                            isGold: Math.random() <= 0.35
+                        });
+                    }
+                }
+            }
+
+            syncSnowflakes();
+        }
+
+        function syncSnowflakes() {
+            const targetCount = SNOW_MODES[currentSnowIdx].count;
+            while (snowflakes.length < targetCount) {
+                snowflakes.push(createSnowflake(true));
+            }
+            if (snowflakes.length > targetCount) {
+                snowflakes.length = targetCount;
+            }
+        }
+
+        function createSnowflake(randomY = false) {
+            const depth = Math.random();
+            return {
+                x: Math.random() * width,
+                y: randomY ? Math.random() * height : -15,
+                drawSize: 5 + depth * 12,
+                speedY: 32 + depth * 78, // px/seg
+                speedX: (Math.random() - 0.5) * 28,
+                swayAmp: 12 + Math.random() * 24,
+                swayFreq: 1.1 + Math.random() * 1.4,
+                phase: Math.random() * Math.PI * 2,
+                opacity: 0.3 + depth * 0.65,
+                isGold: Math.random() > 0.88
+            };
+        }
+
+        // --- 4. BUCLE DE RENDERIZADO CON DELTA-TIME (60 FPS ESTABLES) ---
+        function renderFrame(now) {
+            if (!lastFrameTime) lastFrameTime = now;
+            // Limitar dt a 0.05s evita saltos bruscos si la pestaña pierde foco
+            const dt = Math.min((now - lastFrameTime) * 0.001, 0.05);
+            lastFrameTime = now;
+            simTime += dt;
+
+            const mode = SPEED_MODES[currentSpeedIdx];
+            const horizonY = height * 0.64;
+            const groundHeight = height - horizonY;
+
+            // 1. Pintar fondo estático pre-renderizado en una sola operación GPU
+            ctx.drawImage(sprites.staticBg, 0, 0, width, height);
+
+            // 2. Luces Bokeh navideñas (sprites pre-renderizados)
+            for (let i = 0; i < bokehLights.length; i++) {
+                const b = bokehLights[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                if (b.x < -b.size) b.x = width + b.size;
+                else if (b.x > width + b.size) b.x = -b.size;
+                if (b.y < -b.size) b.y = horizonY;
+                else if (b.y > horizonY) b.y = -b.size;
+
+                const s = b.size * (0.9 + Math.sin(simTime * 1.3 + b.phase) * 0.1);
+                ctx.drawImage(sprites.bokeh[b.spriteIdx], b.x - s * 0.5, b.y - s * 0.5, s, s);
+            }
+
+            // 3. Red de Circuitos TI (trazo único agrupado para minimizar draw calls)
+            ctx.strokeStyle = 'rgba(0, 102, 177, 0.14)';
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            for (let i = 0; i < circuitPulses.length; i++) {
+                const p = circuitPulses[i];
+                ctx.moveTo(p.from.x, p.from.y);
+                ctx.lineTo(p.midX, p.from.y);
+                ctx.lineTo(p.midX, p.to.y);
+                ctx.lineTo(p.to.x, p.to.y);
+            }
+            ctx.stroke();
+
+            // Pulsos luminosos viajando por los circuitos (sin shadowBlur)
+            for (let i = 0; i < circuitPulses.length; i++) {
+                const p = circuitPulses[i];
+                p.progress += p.speed * mode.pulseVel * dt;
+                if (p.progress > 1) p.progress -= 1;
+
+                let px, py;
+                if (p.progress < 0.333) {
+                    const t = p.progress * 3;
+                    px = p.from.x + (p.midX - p.from.x) * t;
+                    py = p.from.y;
+                } else if (p.progress < 0.666) {
+                    const t = (p.progress - 0.333) * 3;
+                    px = p.midX;
+                    py = p.from.y + (p.to.y - p.from.y) * t;
+                } else {
+                    const t = (p.progress - 0.666) * 3;
+                    px = p.midX + (p.to.x - p.midX) * t;
+                    py = p.to.y;
+                }
+
+                const sprite = p.isGold ? sprites.pulseGold : sprites.pulseBlue;
+                ctx.drawImage(sprite, px - 7, py - 7, 14, 14);
+            }
+
+            // Nodos LED de red
+            for (let i = 0; i < circuitNodes.length; i++) {
+                const n = circuitNodes[i];
+                const alpha = 0.3 + Math.sin(simTime * 2.4 + n.phase) * 0.25;
+                ctx.fillStyle = n.isGold ? `rgba(212, 175, 55, ${alpha + 0.15})` : `rgba(56, 189, 248, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 4. Líneas horizontales animadas de la autopista
+            roadOffset = (roadOffset + mode.roadVel * dt) % 100;
+            const numHLines = 14;
+            const step = 100 / numHLines;
+            for (let i = 0; i < numHLines; i++) {
+                const progress = ((i * step) + roadOffset) * 0.01;
+                const y = horizonY + Math.pow(progress, 2.3) * groundHeight;
+                const alpha = Math.min(0.45, progress * 0.52);
+
+                ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+                ctx.lineWidth = 0.8 + progress * 1.4;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // 5. Vehículo BMW central (Sprite pre-renderizado con oscilación de suspensión suave)
+            const bounceY = Math.sin(simTime * mode.suspFreq) * mode.suspAmp;
+            const carDrawX = (width - sprites.carW) * 0.5;
+            const carDrawY = horizonY - sprites.carAnchorOffsetY + bounceY;
+            ctx.drawImage(sprites.carSprite, carDrawX, carDrawY, sprites.carW, sprites.carH);
+
+            // 6. Partículas de nieve con paralaje y destellos dorados
+            if (snowflakes.length > 0) {
+                for (let i = 0; i < snowflakes.length; i++) {
+                    const f = snowflakes[i];
+                    f.y += f.speedY * mode.snowMult * dt;
+                    f.x += (f.speedX + Math.sin(simTime * f.swayFreq + f.phase) * f.swayAmp) * dt;
+
+                    if (f.y > height + 15) {
+                        snowflakes[i] = createSnowflake(false);
+                        continue;
+                    }
+                    if (f.x > width + 15) f.x = -15;
+                    else if (f.x < -15) f.x = width + 15;
+
+                    ctx.globalAlpha = f.isGold
+                        ? f.opacity * (0.55 + Math.sin(simTime * 4.5 + f.phase) * 0.45)
+                        : f.opacity;
+                    const sprite = f.isGold ? sprites.snowGold : sprites.snowWhite;
+                    const half = f.drawSize * 0.5;
+                    ctx.drawImage(sprite, f.x - half, f.y - half, f.drawSize, f.drawSize);
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            requestAnimationFrame(renderFrame);
+        }
+
+        // --- 5. CONTROLES Y AUTO-OCULTADO (3 SEGUNDOS DE INACTIVIDAD) ---
+        const controlBar = document.getElementById('controlBar');
+        const btnFullscreen = document.getElementById('btnFullscreen');
+        const fullscreenLabel = document.getElementById('fullscreenLabel');
+        const btnSpeed = document.getElementById('btnSpeed');
+        const speedLabel = document.getElementById('speedLabel');
+        const btnSnow = document.getElementById('btnSnow');
+        const snowLabel = document.getElementById('snowLabel');
+        const btnHideUI = document.getElementById('btnHideUI');
+        const toastMsg = document.getElementById('toastMsg');
+
+        let hideUiTimeout = null;
+        let toastTimeout = null;
+
+        function showToast(text) {
+            toastMsg.textContent = text;
+            toastMsg.style.opacity = '1';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toastMsg.style.opacity = '0'; }, 2200);
+        }
+
+        function revealUI() {
+            controlBar.classList.remove('hidden-ui');
+            document.body.classList.remove('cursor-hidden');
+            resetHideTimer();
+        }
+
+        function hideUI() {
+            controlBar.classList.add('hidden-ui');
+            document.body.classList.add('cursor-hidden');
+        }
+
+        function resetHideTimer() {
+            clearTimeout(hideUiTimeout);
+            hideUiTimeout = setTimeout(hideUI, 3000);
+        }
+
+        window.addEventListener('mousemove', revealUI, { passive: true });
+        window.addEventListener('touchstart', revealUI, { passive: true });
+        window.addEventListener('keydown', revealUI, { passive: true });
+
+        btnFullscreen.addEventListener('click', () => {
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().then(() => {
+                        fullscreenLabel.textContent = 'Salir Pantalla Completa';
+                        showToast('Pantalla Completa activada');
+                    }).catch(() => {
+                        showToast('Presiona F11 para pantalla completa');
+                    });
+                } else {
+                    document.exitFullscreen().then(() => {
+                        fullscreenLabel.textContent = 'Pantalla Completa';
+                    });
+                }
+            } catch (err) {
+                showToast('Usa el botón de pantalla completa de tu TV');
+            }
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+            fullscreenLabel.textContent = document.fullscreenElement ? 'Salir Pantalla Completa' : 'Pantalla Completa';
+        });
+
+        btnSpeed.addEventListener('click', () => {
+            currentSpeedIdx = (currentSpeedIdx + 1) % SPEED_MODES.length;
+            const mode = SPEED_MODES[currentSpeedIdx];
+            speedLabel.textContent = `Modo: ${mode.name}`;
+            showToast(`Dinámica: ${mode.name}`);
+            resetHideTimer();
+        });
+
+        btnSnow.addEventListener('click', () => {
+            currentSnowIdx = (currentSnowIdx + 1) % SNOW_MODES.length;
+            const mode = SNOW_MODES[currentSnowIdx];
+            snowLabel.textContent = `Nieve: ${mode.name}`;
+            syncSnowflakes();
+            showToast(`Nieve: ${mode.name}`);
+            resetHideTimer();
+        });
+
+        btnHideUI.addEventListener('click', (e) => {
+            e.stopPropagation();
+            clearTimeout(hideUiTimeout);
+            hideUI();
+        });
+
+        // --- 6. ARRANQUE ---
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(resizeCanvas, 120);
+        });
+
+        window.onload = function () {
+            buildParticleSprites();
+            resizeCanvas();
+            requestAnimationFrame(renderFrame);
+            resetHideTimer();
+        };
+    </script>
+</body>
+</html>
