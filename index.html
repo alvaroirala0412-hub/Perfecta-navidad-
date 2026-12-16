@@ -213,7 +213,7 @@
 
   <div class="bottom-banner">
     <div class="festive-heading">¡FELIZ NAVIDAD Y PRÓSPERO AÑO NUEVO!</div>
-    <div class="festive-sub">Soporte &amp; Infraestructura TI • Edición BMW XM</div>
+    <div class="festive-sub">Soporte &amp; Infraestructura TI • BMW XM Edition</div>
   </div>
 </div>
 
@@ -731,7 +731,6 @@
       });
     }
 
-    // Elementos más espaciados y distribuidos de forma irregular
     roadProps.length = 0;
     const total = 7;
     for (let i = 0; i < total; i++) {
@@ -798,11 +797,12 @@
   }
 
   function drawRoadProps(dt, speedMult) {
+    // Los adornos nacen en z = 1 (abajo) y se alejan hacia z = 0 (horizonte) para acompañar el avance frontal de la camioneta
     for (let i = 0; i < roadProps.length; i++) {
       const p = roadProps[i];
-      p.z += dt * 0.24 * speedMult;
-      if (p.z > 1) {
-        p.z -= 1;
+      p.z -= dt * 0.24 * speedMult;
+      if (p.z < 0) {
+        p.z += 1;
         if (Math.random() < 0.45) p.side *= -1;
         randomizeProp(p);
       }
@@ -864,7 +864,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Nieve abundante en cada rama
       ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
       ctx.beginPath();
       ctx.moveTo(x, ty - th);
@@ -875,7 +874,6 @@
       ctx.fill();
     }
 
-    // Luces cálidas minimalistas
     const lights = [
       { dx: -0.2, dy: 0.25 },
       { dx:  0.18, dy: 0.34 },
@@ -903,12 +901,10 @@
     ctx.ellipse(x, y, 22 * s, 7 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Poste metálico oscuro
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(x - 3.5 * s, y - h, 7 * s, h);
     ctx.fillRect(x - 9 * s, y - 10 * s, 18 * s, 10 * s);
 
-    // Corona navideña con lazo rojo en el medio del poste
     const wreathY = y - h * 0.56;
     ctx.strokeStyle = '#047857';
     ctx.lineWidth = Math.max(2, 5.5 * s);
@@ -921,7 +917,6 @@
     ctx.arc(x, wreathY + 12 * s, 4 * s, 0, Math.PI * 2);
     ctx.fill();
 
-    // Farol luminoso arriba
     const lampY = y - h;
     ctx.fillStyle = '#fef08a';
     roundRect(ctx, x - 9 * s, lampY - 18 * s, 18 * s, 20 * s, 4 * s);
@@ -1113,7 +1108,8 @@
       ctx.fillRect(n.x - 1.5, n.y - 1.5, 3, 3);
     }
 
-    roadDashOffset = (roadDashOffset + dt * 1.45 * modeCfg.speed) % 1;
+    // Rayas de la autopista retrocediendo hacia el horizonte para que parezca que el XM avanza hacia adelante
+    roadDashOffset = (roadDashOffset - dt * 1.45 * modeCfg.speed + 1) % 1;
     const dashes = 8;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
     for (let i = 0; i < dashes; i++) {
